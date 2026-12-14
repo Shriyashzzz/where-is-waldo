@@ -1,0 +1,22 @@
+# Keeps the free-tier Supabase project from pausing after 7 days of inactivity.
+# Needs one repo secret: SUPABASE_ANON_KEY (Supabase > Project Settings > API > anon public key)
+
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 9 */3 * *"   # every 3 days, well under the 7-day pause limit
+  workflow_dispatch:          # run it manually from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the database
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://foqteucxeaopfflnwpae.supabase.co/rest/v1/Game?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
+          echo "Supabase responded with HTTP $status"
+          if [ "$status" -ge 400 ]; then exit 1; fi
